@@ -37,5 +37,16 @@ app.get("/api/transactions", async (req, res) => {
   `);
   res.json(result.rows);
 });
+app.get("/api/summary", async (req, res) => {
+  const result = await db.query(`
+    SELECT c.name, SUM(t.amount)::float / 100 AS total
+    FROM transactions t
+    JOIN categories c ON c.id = t.category_id
+    WHERE c.kind = 'expense'
+    GROUP BY c.name
+    ORDER BY total DESC
+  `);
+  res.json(result.rows);
+});
 
 app.listen(3000, () => console.log("YetHede API on http://localhost:3000"));

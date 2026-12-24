@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import SpendingChart from "./SpendingChart";
 
 type Category = { id: number; name: string; kind: string };
 type Tx = { id: number; amount: string; note: string; spent_on: string; category: string; kind: string };
@@ -37,6 +38,7 @@ export default function App() {
   return (
     <main>
       <h1>YetHede</h1>
+      <SpendingChart refresh={transactions.length} />
       <form onSubmit={handleSubmit}>
         <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)} required>
           <option value="">Category</option>
