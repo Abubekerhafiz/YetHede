@@ -11,5 +11,20 @@ app.get("/api/categories", async (req, res) => {
   );
   res.json(result.rows);
 });
+app.post("/api/transactions", async (req, res) => {
+  const { categoryId, amount, note } = req.body;
+  const santim = Math.round(Number(amount) * 100);
+
+  if (!Number.isInteger(categoryId) || !(santim > 0)) {
+    res.status(400).json({ error: "Category and a positive amount are required" });
+    return;
+  }
+
+  const result = await db.query(
+    "INSERT INTO transactions (category_id, amount, note) VALUES ($1, $2, $3) RETURNING *",
+    [categoryId, santim, note]
+  );
+  res.status(201).json(result.rows[0]);
+});
 
 app.listen(3000, () => console.log("YetHede API on http://localhost:3000"));
