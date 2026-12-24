@@ -26,5 +26,16 @@ app.post("/api/transactions", async (req, res) => {
   );
   res.status(201).json(result.rows[0]);
 });
+app.get("/api/transactions", async (req, res) => {
+  const result = await db.query(`
+    SELECT t.id, t.amount, t.note,
+           to_char(t.spent_on, 'YYYY-MM-DD') AS spent_on,
+           c.name AS category, c.kind
+    FROM transactions t
+    JOIN categories c ON c.id = t.category_id
+    ORDER BY t.spent_on DESC, t.id DESC
+  `);
+  res.json(result.rows);
+});
 
 app.listen(3000, () => console.log("YetHede API on http://localhost:3000"));
