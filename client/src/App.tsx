@@ -14,6 +14,8 @@ export default function App() {
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
   const [spentOn, setSpentOn] = useState("");
+  const [month, setMonth] = useState(new Date().toLocaleDateString("en-CA").slice(0, 7));
+  const visible = transactions.filter((t) => t.spent_on.startsWith(month));
 
   const loadTransactions = () =>
     fetch("/api/transactions").then((r) => r.json()).then(setTransactions);
@@ -44,7 +46,7 @@ export default function App() {
   loadTransactions();
 }
   const sum = (kind: string) =>
-  transactions.filter((t) => t.kind === kind).reduce((total, t) => total + Number(t.amount), 0);
+  visible.filter((t) => t.kind === kind).reduce((total, t) => total + Number(t.amount), 0);
   const income = sum("income");
   const expense = sum("expense");
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -60,12 +62,13 @@ export default function App() {
   return (
     <main>
       <h1>YetHede</h1>
+      <input type="month" value={month} onChange={(e) => setMonth(e.target.value)} />
+      <SpendingChart refresh={transactions} month={month} />
       <div className="cards">
       <div className="card">Income<strong>{formatBirr(String(income))}</strong></div>
       <div className="card">Expenses<strong>{formatBirr(String(expense))}</strong></div>
       <div className="card">Balance<strong>{formatBirr(String(income - expense))}</strong></div>
       </div>
-      <SpendingChart refresh={transactions} />
       <form onSubmit={handleSubmit}>
         <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)} required>
           <option value="">Category</option>
@@ -81,7 +84,7 @@ export default function App() {
       </form>
 
       <ul>
-        {transactions.map((t) => (
+        {visible.map((t) => (
           <li key={t.id}>
             {t.spent_on} · {t.category} · {t.kind === "expense" ? "-" : "+"}
             {formatBirr(t.amount)} {t.note}
