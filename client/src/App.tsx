@@ -13,6 +13,7 @@ export default function App() {
   const [categoryId, setCategoryId] = useState("");
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
+  const [spentOn, setSpentOn] = useState("");
 
   const loadTransactions = () =>
     fetch("/api/transactions").then((r) => r.json()).then(setTransactions);
@@ -27,12 +28,13 @@ export default function App() {
     const res = await fetch(editingId ? `/api/transactions/${editingId}` : "/api/transactions", {
       method: editingId ? "PUT" : "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ categoryId: Number(categoryId), amount, note }),
+      body: JSON.stringify({ categoryId: Number(categoryId), amount, note, spentOn }),
     });
     if (!res.ok) return alert("Could not save. Check the category and amount.");
     setEditingId(null);
     setAmount("");
     setNote("");
+    setSpentOn("");
     loadTransactions();
   }
   async function handleDelete(id: number) {
@@ -52,6 +54,7 @@ export default function App() {
    setCategoryId(String(t.category_id));
    setAmount(String(Number(t.amount) / 100));
    setNote(t.note ?? "");
+    setSpentOn(t.spent_on);
 }
 
   return (
@@ -73,6 +76,7 @@ export default function App() {
         <input type="number" step="0.01" min="0.01" placeholder="Amount"
           value={amount} onChange={(e) => setAmount(e.target.value)} required />
         <input placeholder="Note" value={note} onChange={(e) => setNote(e.target.value)} />
+        <input type="date" value={spentOn} onChange={(e) => setSpentOn(e.target.value)} />
         <button>{editingId ? "Save" : "Add"}</button>
       </form>
 

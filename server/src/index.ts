@@ -12,7 +12,7 @@ app.get("/api/categories", async (req, res) => {
   res.json(result.rows);
 });
 app.post("/api/transactions", async (req, res) => {
-  const { categoryId, amount, note } = req.body;
+  const { categoryId, amount, note, spentOn } = req.body;
   const santim = Math.round(Number(amount) * 100);
 
   if (!Number.isInteger(categoryId) || !(santim > 0)) {
@@ -21,8 +21,8 @@ app.post("/api/transactions", async (req, res) => {
   }
 
   const result = await db.query(
-    "INSERT INTO transactions (category_id, amount, note) VALUES ($1, $2, $3) RETURNING *",
-    [categoryId, santim, note]
+    "INSERT INTO transactions (category_id, amount, note, spent_on) VALUES ($1, $2, $3, COALESCE($4::date, CURRENT_DATE)) RETURNING *",
+    [categoryId, santim, note, spentOn || null]
   );
   res.status(201).json(result.rows[0]);
 });
@@ -64,15 +64,15 @@ app.delete("/api/transactions/:id", async (req, res) => {
 });
 app.put("/api/transactions/:id", async (req, res) => {
   const id = Number(req.params.id);
-  const { categoryId, amount, note } = req.body;
+  const { categoryId, amount, note, spentOn } = req.body;
   const santim = Math.round(Number(amount) * 100);
   if (!Number.isInteger(id) || !Number.isInteger(categoryId) || !(santim > 0)) {
     res.status(400).json({ error: "Invalid data" });
     return;
   }
   const result = await db.query(
-    "UPDATE transactions SET category_id = $1, amount = $2, note = $3 WHERE id = $4",
-    [categoryId, santim, note, id]
+    "UPDATE transactions SET category_id = $1, amount = $2, note = $3, spent_on = COALESCE($4::date, spent_on) WHERE id = $5",
+    [categoryId, santim, note, spentOn || null, id]
   );
   res.status(result.rowCount ? 204 : 404).end();
 });
