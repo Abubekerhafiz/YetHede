@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import SpendingChart from "./SpendingChart";
+import Budgets from "./Budgets";
 
 type Category = { id: number; name: string; kind: string };
 type Tx = { category_id:number; id: number; amount: string; note: string; spent_on: string; category: string; kind: string };
@@ -64,6 +65,7 @@ export default function App() {
       <h1>YetHede</h1>
       <input type="month" value={month} onChange={(e) => setMonth(e.target.value)} />
       <SpendingChart refresh={transactions} month={month} />
+      <Budgets categories={categories} month={month} refresh={transactions} />
       <div className="cards">
       <div className="card">Income<strong>{formatBirr(String(income))}</strong></div>
       <div className="card">Expenses<strong>{formatBirr(String(expense))}</strong></div>

@@ -11,6 +11,7 @@ app.get("/api/categories", async (req, res) => {
   );
   res.json(result.rows);
 });
+
 app.post("/api/transactions", async (req, res) => {
   const { categoryId, amount, note, spentOn } = req.body;
   const santim = Math.round(Number(amount) * 100);
@@ -26,6 +27,7 @@ app.post("/api/transactions", async (req, res) => {
   );
   res.status(201).json(result.rows[0]);
 });
+
 app.get("/api/transactions", async (req, res) => {
   const result = await db.query(`
     SELECT t.id, t.amount, t.note, t.category_id,
@@ -37,31 +39,34 @@ app.get("/api/transactions", async (req, res) => {
   `);
   res.json(result.rows);
 });
+
 app.get("/api/summary", async (req, res) => {
+  const month = String(req.query.month ?? "");
   const result = await db.query(`
     SELECT c.name, SUM(t.amount)::float / 100 AS total
     FROM transactions t
     JOIN categories c ON c.id = t.category_id
-    WHERE c.kind = 'expense'
+    WHERE c.kind = 'expense' AND to_char(t.spent_on, 'YYYY-MM') = $1
     GROUP BY c.name
     ORDER BY total DESC
   `);
   res.json(result.rows);
 });
+
 app.delete("/api/transactions/:id", async (req, res) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id)) {
     res.status(400).json({ error: "Invalid id" });
     return;
   }
-
-  const result = await db.query("DELETE FROM transactions WHERE id = $1", [id]);
+ const result = await db.query("DELETE FROM transactions WHERE id = $1", [id]);
   if (result.rowCount === 0) {
     res.status(404).json({ error: "Not found" });
     return;
   }
   res.status(204).end();
 });
+
 app.put("/api/transactions/:id", async (req, res) => {
   const id = Number(req.params.id);
   const { categoryId, amount, note, spentOn } = req.body;
@@ -77,4 +82,30 @@ app.put("/api/transactions/:id", async (req, res) => {
   res.status(result.rowCount ? 204 : 404).end();
 });
 
+app.put("/api/budgets", async (req, res) => {
+  const { categoryId, month, amount } = req.body;
+  const santim = Math.round(Number(amount) * 100);
+
+  await db.query(
+    `INSERT INTO budgets (category_id, month, amount) VALUES ($1, $2, $3)
+     ON CONFLICT (category_id, month) DO UPDATE SET amount = $3`,
+    [categoryId, month, santim]
+  );
+  res.status(204).end();
+});
+
+app.get("/api/budgets", async (req, res) => {
+  const result = await db.query(
+    `SELECT c.name, b.amount::float / 100 AS budget,
+            COALESCE(SUM(t.amount), 0)::float / 100 AS spent
+     FROM budgets b
+     JOIN categories c ON c.id = b.category_id
+     LEFT JOIN transactions t ON t.category_id = b.category_id
+          AND to_char(t.spent_on, 'YYYY-MM') = b.month
+     WHERE b.month = $1
+     GROUP BY c.name, b.amount`,
+    [String(req.query.month ?? "")]
+  );
+  res.json(result.rows);
+});
 app.listen(3000, () => console.log("YetHede API on http://localhost:3000"));
