@@ -28,7 +28,7 @@ app.post("/api/transactions", async (req, res) => {
 });
 app.get("/api/transactions", async (req, res) => {
   const result = await db.query(`
-    SELECT t.id, t.amount, t.note,
+    SELECT t.id, t.amount, t.note, t.category_id,
            to_char(t.spent_on, 'YYYY-MM-DD') AS spent_on,
            c.name AS category, c.kind
     FROM transactions t
@@ -61,6 +61,20 @@ app.delete("/api/transactions/:id", async (req, res) => {
     return;
   }
   res.status(204).end();
+});
+app.put("/api/transactions/:id", async (req, res) => {
+  const id = Number(req.params.id);
+  const { categoryId, amount, note } = req.body;
+  const santim = Math.round(Number(amount) * 100);
+  if (!Number.isInteger(id) || !Number.isInteger(categoryId) || !(santim > 0)) {
+    res.status(400).json({ error: "Invalid data" });
+    return;
+  }
+  const result = await db.query(
+    "UPDATE transactions SET category_id = $1, amount = $2, note = $3 WHERE id = $4",
+    [categoryId, santim, note, id]
+  );
+  res.status(result.rowCount ? 204 : 404).end();
 });
 
 app.listen(3000, () => console.log("YetHede API on http://localhost:3000"));
