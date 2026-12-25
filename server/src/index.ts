@@ -48,5 +48,19 @@ app.get("/api/summary", async (req, res) => {
   `);
   res.json(result.rows);
 });
+app.delete("/api/transactions/:id", async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id)) {
+    res.status(400).json({ error: "Invalid id" });
+    return;
+  }
+
+  const result = await db.query("DELETE FROM transactions WHERE id = $1", [id]);
+  if (result.rowCount === 0) {
+    res.status(404).json({ error: "Not found" });
+    return;
+  }
+  res.status(204).end();
+});
 
 app.listen(3000, () => console.log("YetHede API on http://localhost:3000"));

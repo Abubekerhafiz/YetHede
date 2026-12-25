@@ -34,6 +34,12 @@ export default function App() {
     setNote("");
     loadTransactions();
   }
+  async function handleDelete(id: number) {
+  if (!confirm("Delete this transaction?")) return;
+  const res = await fetch(`/api/transactions/${id}`, { method: "DELETE" });
+  if (!res.ok) return alert("Could not delete.");
+  loadTransactions();
+}
   const sum = (kind: string) =>
   transactions.filter((t) => t.kind === kind).reduce((total, t) => total + Number(t.amount), 0);
   const income = sum("income");
@@ -66,6 +72,7 @@ export default function App() {
           <li key={t.id}>
             {t.spent_on} · {t.category} · {t.kind === "expense" ? "-" : "+"}
             {formatBirr(t.amount)} {t.note}
+            <button type="button" onClick={() => handleDelete(t.id)}>Delete</button>
           </li>
         ))}
       </ul>
