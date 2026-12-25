@@ -34,10 +34,19 @@ export default function App() {
     setNote("");
     loadTransactions();
   }
+  const sum = (kind: string) =>
+  transactions.filter((t) => t.kind === kind).reduce((total, t) => total + Number(t.amount), 0);
+  const income = sum("income");
+  const expense = sum("expense");
 
   return (
     <main>
       <h1>YetHede</h1>
+      <div className="cards">
+      <div className="card">Income<strong>{formatBirr(String(income))}</strong></div>
+      <div className="card">Expenses<strong>{formatBirr(String(expense))}</strong></div>
+      <div className="card">Balance<strong>{formatBirr(String(income - expense))}</strong></div>
+      </div>
       <SpendingChart refresh={transactions.length} />
       <form onSubmit={handleSubmit}>
         <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)} required>
